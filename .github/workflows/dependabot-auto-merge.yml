@@ -29,7 +29,8 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 10
           running-workflow-name: 'Auto-merge Dependabot PRs'
-          allowed-conclusions: success
+          # CodeQL reports "neutral" on PRs
+          allowed-conclusions: success,neutral
 
       - name: Enable auto-merge for patch and minor updates
         # Auto-merge patch and minor updates for all dependencies

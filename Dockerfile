@@ -26,7 +26,9 @@ WORKDIR /build
 
 # Copy only requirements first for better caching
 COPY requirements.txt .
-RUN pip install --upgrade pip==24.0 setuptools==69.5.1 wheel==0.43.0 && \
+# Pinning these breaks the build on newer Python bases (Python 3.15 / WheelDistribution)
+# hadolint ignore=DL3013
+RUN pip install --upgrade pip setuptools wheel && \
     pip install -r requirements.txt
 
 # Copy application code
