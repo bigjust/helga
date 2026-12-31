@@ -1,7 +1,10 @@
 name: Dependabot Auto-Merge
 
+# pull_request_target: Dependabot-triggered 'pull_request' runs get a read-only
+# GITHUB_TOKEN, so merge/comment/approve would fail. This workflow never checks out
+# or runs PR code.
 on:
-  pull_request:
+  pull_request_target:
     branches: [master, main, develop]
 
 permissions:
