@@ -1,11 +1,14 @@
 name: Dependabot Auto-Merge
 
-# pull_request_target: Dependabot-triggered 'pull_request' runs get a read-only
-# GITHUB_TOKEN, so merge/comment/approve would fail. This workflow never checks out
-# or runs PR code.
+# Triggered by CI completing rather than by the PR itself: Dependabot-triggered
+# 'pull_request' runs get a read-only GITHUB_TOKEN (merge/comment/approve would
+# 403), and 'pull_request_target' runs fail at startup on this repo. A
+# 'workflow_run' run executes in the base-repo context with a write token and
+# never executes PR code.
 on:
-  pull_request_target:
-    branches: [master, main, develop]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
   contents: write
@@ -14,54 +17,40 @@ permissions:
 jobs:
   auto-merge:
     name: Auto-merge Dependabot PRs
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    # Only run on Dependabot PRs
-    if: github.actor == 'dependabot[bot]'
-
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v3
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Wait for CI checks
-        uses: lewagon/wait-on-check-action@v1.9.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-interval: 10
-          running-workflow-name: 'Auto-merge Dependabot PRs'
-          # CodeQL reports "neutral" on PRs
-          allowed-conclusions: success,neutral
-
-      - name: Enable auto-merge for patch and minor updates
-        # Auto-merge patch and minor updates for all dependencies
-        if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Enable auto-merge for patch/minor updates
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Comment on major updates
-        # For major updates, just add a comment for manual review
-        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gh pr comment "$PR_URL" --body "⚠️ **Major version update detected!** This PR requires manual review before merging."
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          set -euo pipefail
+          [[ "$HEAD_BRANCH" == dependabot/* ]] || { echo "Not a Dependabot branch: $HEAD_BRANCH"; exit 0; }
 
-      - name: Approve PR
-        # Auto-approve patch and minor updates
-        if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
-        run: gh pr review --approve "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq '.[0].number // empty')
+          [[ -n "$pr" ]] || { echo "No open PR for $HEAD_SHA"; exit 0; }
 
-# Made with Bob
+          # Dependabot titles: "... from >=1.2.3 to >=1.2.4" / "... from 6 to 7"
+          title=$(gh pr view "$pr" --json title --jq .title)
+          versions=$(printf '%s\n' "$title" | sed -n 's/.* from [><=]*\([0-9][0-9.]*\).* to [><=]*\([0-9][0-9.]*\).*/\1 \2/p')
+          old=${versions% *}
+          new=${versions#* }
+
+          if [[ -z "$old" || -z "$new" ]]; then
+            echo "Could not parse versions from: $title"
+            gh pr comment "$pr" --body "Could not determine the update type; leaving this PR for manual review."
+            exit 0
+          fi
+
+          if [[ "${old%%.*}" != "${new%%.*}" ]]; then
+            gh pr comment "$pr" --body "⚠️ **Major version update** (\`$old\` → \`$new\`). Requires manual review before merging."
+            exit 0
+          fi
+
+          # --auto so the queue survives the required Copilot review landing later
+          gh pr merge "$pr" --auto --squash
+          echo "Auto-merge enabled for #$pr ($old → $new)"
