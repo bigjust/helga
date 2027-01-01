@@ -53,6 +53,9 @@ jobs:
             exit 0
           fi
 
-          # --auto so the queue survives the required Copilot review landing later
-          gh pr merge "$pr" --auto --squash
-          echo "Auto-merge enabled for #$pr ($old → $new)"
+          # --auto in case the required Copilot review has not landed yet; GitHub
+          # rejects --auto when the PR is already clean, so merge directly then
+          if ! gh pr merge "$pr" --auto --squash; then
+            gh pr merge "$pr" --squash
+          fi
+          echo "Merged or queued #$pr ($old → $new)"
