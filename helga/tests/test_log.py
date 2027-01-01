@@ -195,9 +195,12 @@ class TestChannelLogFileHandler:
 
         assert old_rollover != expected_rollover
 
-        with freezegun.freeze_time(
-            datetime.datetime(2014, 10, 31, 8, 15, tzinfo=datetime.timezone.utc)
-        ), patch.object(self.handler, "_open"):
+        with (
+            freezegun.freeze_time(
+                datetime.datetime(2014, 10, 31, 8, 15, tzinfo=datetime.timezone.utc)
+            ),
+            patch.object(self.handler, "_open"),
+        ):
             self.handler.doRollover()
             assert stream.close.called
             assert self.handler._open.called

@@ -22,15 +22,7 @@ logger = log.getLogger(__name__)
 
 
 def iter_entry_points(group):
-    try:
-        return tuple(importlib_metadata.entry_points(group=group))
-    except TypeError:  # pragma: no cover
-        # Python 3.9 and earlier: entry_points() returns a dict
-        eps = importlib_metadata.entry_points()
-        if isinstance(eps, dict):
-            return tuple(eps.get(group, []))
-        # Python 3.10+: entry_points() returns SelectableGroups
-        return tuple(ep for ep in eps if ep.group == group)
+    return tuple(importlib_metadata.entry_points(group=group))
 
 
 def _setting_to_set(setting_name, default, available, settings_obj=settings):
