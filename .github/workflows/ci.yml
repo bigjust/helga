@@ -57,12 +57,12 @@ jobs:
 
   test:
     name: Test Python ${{ matrix.python-version }}
-    # 3.8/3.9 are not available on ubuntu-24.04+ runners
-    runs-on: ${{ (matrix.python-version == '3.8' || matrix.python-version == '3.9') && 'ubuntu-22.04' || 'ubuntu-latest' }}
+    # 3.8/3.9 are no longer supported
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
 
     services:
       postgres:

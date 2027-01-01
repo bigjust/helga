@@ -8,9 +8,12 @@ class TestRun:
     def test_cli(self):
         server = {"TYPE": "cli"}
 
-        with patch.multiple(
-            helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock(), stdio=Mock()
-        ), patch.object(helga.settings, "SERVER", server):
+        with (
+            patch.multiple(
+                helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock(), stdio=Mock()
+            ),
+            patch.object(helga.settings, "SERVER", server),
+        ):
             factory = Mock()
             helga._get_backend.return_value = helga._get_backend
             helga._get_backend.Factory.return_value = factory
@@ -42,9 +45,12 @@ class TestRun:
     def test_ssl(self):
         server = {"HOST": "localhost", "PORT": 6667, "SSL": True}
 
-        with patch.multiple(
-            helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock(), ssl=Mock()
-        ), patch.object(helga.settings, "SERVER", server):
+        with (
+            patch.multiple(
+                helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock(), ssl=Mock()
+            ),
+            patch.object(helga.settings, "SERVER", server),
+        ):
             ssl = Mock()
             helga.ssl.ClientContextFactory.return_value = ssl
 
@@ -61,9 +67,10 @@ class TestRun:
     def test_slack(self):
         server = {"HOST": "localhost", "PORT": 443, "TYPE": "slack"}
 
-        with patch.multiple(
-            helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock()
-        ), patch.object(helga.settings, "SERVER", server):
+        with (
+            patch.multiple(helga, smokesignal=Mock(), _get_backend=Mock(), reactor=Mock()),
+            patch.object(helga.settings, "SERVER", server),
+        ):
             factory = Mock()
             helga._get_backend.return_value = helga._get_backend
             helga._get_backend.Factory.return_value = factory
