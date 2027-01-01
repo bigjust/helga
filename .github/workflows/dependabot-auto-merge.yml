@@ -25,6 +25,7 @@ jobs:
       - name: Enable auto-merge for patch/minor updates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # no checkout here, so gh cannot infer the repo from a git remote
           GH_REPO: ${{ github.repository }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -52,6 +53,9 @@ jobs:
             exit 0
           fi
 
-          # --auto so the queue survives the required Copilot review landing later
-          gh pr merge "$pr" --auto --squash
-          echo "Auto-merge enabled for #$pr ($old → $new)"
+          # --auto in case the required Copilot review has not landed yet; GitHub
+          # rejects --auto when the PR is already clean, so merge directly then
+          if ! gh pr merge "$pr" --auto --squash; then
+            gh pr merge "$pr" --squash
+          fi
+          echo "Merged or queued #$pr ($old → $new)"

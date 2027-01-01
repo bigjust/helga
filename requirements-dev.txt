@@ -16,7 +16,7 @@ isort>=8.0.1
 mock>=5.2.0
 
 # Type checking
-mypy>=2.4.1
+mypy>=2.5.0
 
 # Pre-commit hooks
 pre-commit>=4.6.2
@@ -26,12 +26,12 @@ pytest>=9.2.0
 pytest-asyncio>=1.5.0
 pytest-cov>=7.1.0
 pytest-mock>=3.17.0
-ruff>=0.17.6
+ruff>=0.17.8
 safety>=3.8.1
 
 # Documentation
 sphinx>=7.4.7
-sphinx-rtd-theme>=3.1.0
+sphinx-rtd-theme>=3.1.1
 
 # Testing tools
 tox>=4.65.0
