@@ -31,7 +31,7 @@ safety>=3.8.1
 
 # Documentation
 sphinx>=7.4.7
-sphinx-rtd-theme>=3.1.0
+sphinx-rtd-theme>=3.1.1
 
 # Testing tools
 tox>=4.65.0
