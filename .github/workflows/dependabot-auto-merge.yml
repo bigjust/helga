@@ -25,14 +25,15 @@ jobs:
       - name: Enable auto-merge for patch/minor updates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           [[ "$HEAD_BRANCH" == dependabot/* ]] || { echo "Not a Dependabot branch: $HEAD_BRANCH"; exit 0; }
 
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq '.[0].number // empty')
-          [[ -n "$pr" ]] || { echo "No open PR for $HEAD_SHA"; exit 0; }
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq '[.[] | select(.user.login == "dependabot[bot]")][0].number // empty')
+          [[ -n "$pr" ]] || { echo "No Dependabot PR for $HEAD_SHA"; exit 0; }
 
           # Dependabot titles: "... from >=1.2.3 to >=1.2.4" / "... from 6 to 7"
           title=$(gh pr view "$pr" --json title --jq .title)
